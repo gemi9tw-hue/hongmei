@@ -201,27 +201,37 @@ export default function App() {
     }
   };
 
-  const handleSubmitOut = async ({ grade, condition, customer, qty, price, note }) => {
-    await dataClient.addTransaction({
+  const handleSubmitBatchOut = async ({ customer, items }) => {
+    if (!items || items.length === 0) return;
+
+    const txList = items.map((it) => ({
       date: dateStr,
       fruitId: currentFruit.id,
       type: 'out',
-      condition,
-      grade,
-      qty: Number(qty),
-      price: Number(price),
+      condition: it.condition,
+      grade: it.grade,
+      qty: Number(it.qty),
+      price: Number(it.price),
       userId: currentUser.id,
       userName: currentUser.nickname,
       customer,
-      note,
-    });
+      note: it.note || '',
+    }));
 
-    // 若為新客人，加入常用快選
+    await dataClient.addBatchTransactions(txList);
+
+    // 若為新客人，加入常用快選（最多保留 12 位）
     if (customer && !settings.customers.includes(customer)) {
       const nextCustomers = [customer, ...settings.customers].slice(0, 12);
       await dataClient.updateSettings({ customers: nextCustomers });
     }
-    notify(`已出貨給 ${customer}：${grade} × ${qty} 件`);
+
+    const totalQty = items.reduce((s, it) => s + Number(it.qty), 0);
+    if (items.length === 1) {
+      notify(`已出貨給 ${customer}：${items[0].grade} × ${totalQty} 件`);
+    } else {
+      notify(`已整單出貨給 ${customer}：共 ${items.length} 項 / ${totalQty} 件`);
+    }
   };
 
   const handleConfirmDelete = async (txId) => {
@@ -316,7 +326,7 @@ export default function App() {
               fruit={currentFruit}
               inventoryData={inventoryData}
               recentCustomers={settings.customers}
-              onSubmitOut={handleSubmitOut}
+              onSubmitBatchOut={handleSubmitBatchOut}
               onNotify={notify}
             />
           )}
@@ -343,12 +353,12 @@ export default function App() {
           )}
         </main>
 
-        {/* 底部導覽列 */}
+        {/* 底部導覽列：看板 / 進貨 / 出貨 / 客人 / 明細 */}
         <nav className="fixed bottom-0 w-full max-w-md grid grid-cols-5 border-t border-slate-200 bg-white z-30 pb-safe">
           {[
             { id: 'dashboard', icon: '📊', label: '看板' },
-            { id: 'out', icon: '🛒', label: '出貨' },
             { id: 'in', icon: '📦', label: '進貨' },
+            { id: 'out', icon: '🛒', label: '出貨' },
             { id: 'customers', icon: '👥', label: '客人' },
             { id: 'log', icon: '📝', label: '明細' },
           ].map((t) => {
