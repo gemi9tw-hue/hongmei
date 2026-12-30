@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { DEFAULT_STORE_SETTINGS } from './config/defaults';
+import { DEFAULT_STORE_SETTINGS, DEFAULT_JUJUBE_GRADES, DEFAULT_FRUITS } from './config/defaults';
 import { dataClient } from './services/dataService';
 import { getTodayDateStr, getYesterdayDateStr } from './utils/format';
 import { computeInventory, computeYesterdayRemaining } from './utils/inventory';
@@ -53,11 +53,31 @@ export default function App() {
     initConnection();
   }, [initConnection]);
 
-  // 訂閱店家設定
+  // 訂閱店家設定（若偵測到棗子尚未包含 5.0 或為舊排序，自動升級為 5.0 -> 小花）
   useEffect(() => {
     if (!ready) return;
     return dataClient.subscribeSettings((data) => {
-      if (data) setSettings(data);
+      if (!data) return;
+      const jujube = data.fruits?.find((f) => f.id === 'jujube');
+      const needsUpgrade =
+        jujube &&
+        (!jujube.grades.includes('5.0') || jujube.grades[0] !== '5.0');
+      if (needsUpgrade) {
+        const nextFruits = data.fruits.map((f) =>
+          f.id === 'jujube'
+            ? {
+                ...f,
+                grades: DEFAULT_JUJUBE_GRADES,
+                defaultPrices: DEFAULT_FRUITS[0].defaultPrices,
+              }
+            : f
+        );
+        const upgraded = { ...data, fruits: nextFruits };
+        setSettings(upgraded);
+        dataClient.updateSettings({ fruits: nextFruits });
+      } else {
+        setSettings(data);
+      }
     });
   }, [ready]);
 
@@ -316,6 +336,7 @@ export default function App() {
             <DashboardTab
               fruit={currentFruit}
               inventoryData={inventoryData}
+              transactions={todayTransactions}
               yesterdayRemaining={yesterdayRemaining}
               alreadyTransferred={Boolean(dailyData?.transferredFromYesterday)}
               onTransferYesterday={handleTransferYesterday}

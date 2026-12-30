@@ -17,19 +17,22 @@ export const DEFAULT_FARMERS = [
 
 export const DEFAULT_CUSTOMERS = [];
 
+export const DEFAULT_JUJUBE_GRADES = ['5.0', '4.5', '4.0', '3.5', '3.0', '2.5', '2.0', '大花', '小花'];
+
 export const DEFAULT_FRUITS = [
   {
     id: 'jujube',
     name: '棗子',
     icon: '🍏',
-    grades: ['2.0', '2.5', '3.0', '3.5', '4.0', '4.5', '大花', '小花'],
+    grades: DEFAULT_JUJUBE_GRADES,
     defaultPrices: {
-      '2.0': { freshPrice: 350, surplusPrice: 250 },
-      '2.5': { freshPrice: 450, surplusPrice: 320 },
-      '3.0': { freshPrice: 600, surplusPrice: 420 },
-      '3.5': { freshPrice: 750, surplusPrice: 550 },
-      '4.0': { freshPrice: 900, surplusPrice: 650 },
+      '5.0': { freshPrice: 1300, surplusPrice: 950 },
       '4.5': { freshPrice: 1100, surplusPrice: 800 },
+      '4.0': { freshPrice: 900, surplusPrice: 650 },
+      '3.5': { freshPrice: 750, surplusPrice: 550 },
+      '3.0': { freshPrice: 600, surplusPrice: 420 },
+      '2.5': { freshPrice: 450, surplusPrice: 320 },
+      '2.0': { freshPrice: 350, surplusPrice: 250 },
       '大花': { freshPrice: 500, surplusPrice: 350 },
       '小花': { freshPrice: 300, surplusPrice: 200 },
     },
