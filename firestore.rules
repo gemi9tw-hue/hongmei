@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures
+    // for the "小紅莓水果統計" fruit stall inventory & sales app:
+    //
+    // 1. Document: settings/store
+    //    Fields:
+    //      - staff: list | map (required, size 1..10) - 3 staff members (id, nickname)
+    //      - farmers: list of strings (required, size 0..20) - farmer names
+    //      - fruits: list of maps (required, size 1..30) - fruit configs (id, name, icon, grades, defaultPrices)
+    //      - customers: list of strings (required, size 0..100) - recent customer names
+    //      - updatedAt: number (>= 0) | timestamp (optional) - last update time
+    //
+    // 2. Collection: daily_data/{docId}
+    //    Document ID: {date}_{fruitId} (e.g. "2026-12-30_jujube")
+    //    Fields:
+    //      - date: string (required, YYYY-MM-DD)
+    //      - fruitId: string (required, 1..50 chars)
+    //      - prices: map of grade -> { freshPrice: number, surplusPrice: number } (required, size 0..30)
+    //      - transferredFromYesterday: bool (required)
+    //      - updatedAt: number (>= 0) | timestamp (required)
+    //
+    // 3. Collection: transactions/{txId}
+    //    Fields:
+    //      - date: string (required, YYYY-MM-DD)
+    //      - fruitId: string (required, 1..50 chars)
+    //      - type: string (required, 'in' | 'out')
+    //      - condition: string (required, 'fresh' | 'surplus')
+    //      - grade: string (required, 1..30 chars)
+    //      - qty: number (required, > 0 && <= 1000000)
+    //      - price: number (required, >= 0 && <= 10000000)
+    //      - userId: string (required, 1..50 chars)
+    //      - userName: string (required, 1..50 chars)
+    //      - farmer: string (optional, 0..50 chars, for 'in')
+    //      - customer: string (optional, 0..50 chars, for 'out')
+    //      - note: string (optional, 0..200 chars)
+    //      - createdAt: number (>= 0) | timestamp (required, immutable on update)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Require Firebase Authentication (compatible with Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields are not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate non-empty string with length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate optional string field (if present, must be string within bounds)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    // Validate YYYY-MM-DD date string format
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() == 10 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // Validate timestamp or non-negative epoch number
+    function isValidTimeValue(val) {
+      return val is timestamp || (val is number && val >= 0);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidStoreSettings(data) {
+      return hasRequiredFields(['staff', 'farmers', 'fruits', 'customers']) &&
+             hasOnlyAllowedFields(['staff', 'farmers', 'fruits', 'customers', 'updatedAt']) &&
+             ((data.staff is list && data.staff.size() >= 1 && data.staff.size() <= 10) ||
+              (data.staff is map && data.staff.size() >= 1 && data.staff.size() <= 10)) &&
+             data.farmers is list && data.farmers.size() <= 20 &&
+             data.fruits is list && data.fruits.size() >= 1 && data.fruits.size() <= 30 &&
+             data.customers is list && data.customers.size() <= 100 &&
+             (!('updatedAt' in data) || isValidTimeValue(data.updatedAt));
+    }
+
+    function isValidDailyData(data, docId) {
+      return hasRequiredFields(['date', 'fruitId', 'prices', 'transferredFromYesterday', 'updatedAt']) &&
+             hasOnlyAllowedFields(['date', 'fruitId', 'prices', 'transferredFromYesterday', 'updatedAt']) &&
+             isValidDateString(data.date) &&
+             isValidString(data.fruitId, 1, 50) &&
+             docId == data.date + '_' + data.fruitId &&
+             data.prices is map && data.prices.size() <= 30 &&
+             data.transferredFromYesterday is bool &&
+             isValidTimeValue(data.updatedAt);
+    }
+
+    function isValidTransaction(data) {
+      return hasRequiredFields([
+               'date', 'fruitId', 'type', 'condition', 'grade',
+               'qty', 'price', 'userId', 'userName', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'date', 'fruitId', 'type', 'condition', 'grade',
+               'qty', 'price', 'userId', 'userName',
+               'farmer', 'customer', 'note', 'createdAt'
+             ]) &&
+             isValidDateString(data.date) &&
+             isValidString(data.fruitId, 1, 50) &&
+             data.type in ['in', 'out'] &&
+             data.condition in ['fresh', 'surplus'] &&
+             isValidString(data.grade, 1, 30) &&
+             data.qty is number && data.qty > 0 && data.qty <= 1000000 &&
+             data.price is number && data.price >= 0 && data.price <= 10000000 &&
+             isValidString(data.userId, 1, 50) &&
+             isValidString(data.userName, 1, 50) &&
+             isValidOptionalString(data, 'farmer', 0, 50) &&
+             isValidOptionalString(data, 'customer', 0, 50) &&
+             isValidOptionalString(data, 'note', 0, 200) &&
+             isValidTimeValue(data.createdAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Store configuration document (staff, farmers, fruits, customers)
+    match /settings/store {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidStoreSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Daily pricing & yesterday-transfer state keyed by {date}_{fruitId}
+    match /daily_data/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidDailyData(request.resource.data, docId);
+      allow delete: if false;
+    }
+
+    // Inventory & sales transactions (stock-in, stock-out, surplus-transfer)
+    match /transactions/{txId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidTransaction(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       isValidTransaction(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAuthenticated();
+    }
+
+    // Default deny all other collections and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
