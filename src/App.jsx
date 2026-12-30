@@ -400,7 +400,9 @@ export default function App() {
         mode={mode}
         farmers={settings.farmers}
         fruits={settings.fruits}
+        customers={settings.customers}
         onSaveFarmers={(nextFarmers) => dataClient.updateSettings({ farmers: nextFarmers })}
+        onClearCustomers={() => dataClient.updateSettings({ customers: [] })}
         onAddFruit={(newFruit) => {
           dataClient.updateSettings({ fruits: [...settings.fruits, newFruit] });
           setActiveFruitId(newFruit.id);

@@ -138,7 +138,9 @@ export function SettingsModal({
   mode,
   farmers,
   fruits,
+  customers,
   onSaveFarmers,
+  onClearCustomers,
   onAddFruit,
   onReconnectFirebase,
   onClose,
@@ -266,6 +268,33 @@ export function SettingsModal({
             >
               儲存果農名單
             </button>
+
+            <div className="pt-3 border-t border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-700">
+                  常用客人快選（目前 {customers?.length || 0} 筆）
+                </span>
+                <button
+                  onClick={async () => {
+                    await onClearCustomers();
+                    onNotify('已清空全部客人快選名單！');
+                  }}
+                  disabled={!customers || customers.length === 0}
+                  className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 font-semibold disabled:opacity-40"
+                >
+                  清空快選名單
+                </button>
+              </div>
+              {customers && customers.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {customers.map((c) => (
+                    <span key={c} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
