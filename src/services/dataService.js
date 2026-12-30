@@ -18,8 +18,15 @@ import { DEFAULT_STORE_SETTINGS } from '../config/defaults';
 const LS_FIREBASE_CONFIG_KEY = 'cranberry_firebase_config';
 const LS_LOCAL_DATA_KEY = 'cranberry_local_db_v1';
 
-// 若您想直接把 Firebase 設定寫死在程式碼中給所有人共用，可將下方 null 改為您的設定物件
-const HARDCODED_FIREBASE_CONFIG = null;
+// 已自動綁定 hongmei-fruit Firebase 專案，3 支手機打開即可即時同步
+const HARDCODED_FIREBASE_CONFIG = {
+  projectId: 'hongmei-fruit',
+  appId: '1:105453197693:web:849de9220a7affb4329414',
+  storageBucket: 'hongmei-fruit.firebasestorage.app',
+  apiKey: 'AIzaSyCbNOeZ5mpK8vptoudlfFJh55vs9g_mw7o',
+  authDomain: 'hongmei-fruit.firebaseapp.com',
+  messagingSenderId: '105453197693',
+};
 
 export function getSavedFirebaseConfig() {
   if (HARDCODED_FIREBASE_CONFIG) return HARDCODED_FIREBASE_CONFIG;
