@@ -15,7 +15,7 @@ export const DEFAULT_FARMERS = [
   '果農 8',
 ];
 
-export const DEFAULT_CUSTOMERS = ['散客', '王老闆', '陳小姐', '大華行'];
+export const DEFAULT_CUSTOMERS = [];
 
 export const DEFAULT_FRUITS = [
   {

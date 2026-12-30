@@ -9,7 +9,7 @@ export default function StockOutTab({
   onNotify,
 }) {
   const { byGrade } = inventoryData;
-  const [customer, setCustomer] = useState(recentCustomers[0] || '散客');
+  const [customer, setCustomer] = useState('');
   const [activeGrade, setActiveGrade] = useState(fruit.grades[0] || '');
   const [activeCondition, setActiveCondition] = useState('fresh');
 
@@ -138,22 +138,24 @@ export default function StockOutTab({
           placeholder="輸入客人名稱（留空預設為散客）"
           className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"
         />
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs text-slate-500">快選：</span>
-          {recentCustomers.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCustomer(c)}
-              className={`px-2.5 py-1 rounded-full text-xs border transition ${
-                customer === c
-                  ? 'bg-emerald-700 text-white border-emerald-700 font-semibold'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        {recentCustomers.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs text-slate-500">快選：</span>
+            {recentCustomers.map((c) => (
+              <button
+                key={c}
+                onClick={() => setCustomer(c)}
+                className={`px-2.5 py-1 rounded-full text-xs border transition ${
+                  customer === c
+                    ? 'bg-emerald-700 text-white border-emerald-700 font-semibold'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 2. 點選規格（可連續點選多個規格，不會覆蓋前面選好的） */}
